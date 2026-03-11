@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(open -a \"Google Chrome\" \"/Users/gozalishvilisem/Documents/Repo/Open the door/index.html\")",
+      "Bash(open -a \"Safari\" \"/Users/gozalishvilisem/Documents/Repo/Open the door/index.html\")",
+      "WebFetch(domain:siena.film)"
+    ]
+  }
+}

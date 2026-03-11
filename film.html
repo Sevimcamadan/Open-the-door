@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open the Door</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,700;1,400;1,700&display=swap" />
+
+  <link rel="stylesheet" href="film.css" />
+</head>
+<body>
+
+  <!-- ════════════════════════════════════════
+       CUSTOM CURSOR
+       Follows the mouse via film.js rAF loop.
+       aria-hidden: screen readers skip this.
+       ════════════════════════════════════════ -->
+  <div id="film-cursor" aria-hidden="true">
+    <span id="film-cursor-label">(PLAY)</span>
+  </div>
+
+
+  <!-- ════════════════════════════════════════
+       VIDEO STAGE
+       Full-viewport. Click to activate sound.
+       ════════════════════════════════════════ -->
+  <div id="film-stage">
+    <video
+      id="film-video"
+      autoplay
+      muted
+      playsinline
+      loop
+    ></video>
+
+    <div id="film-vignette" aria-hidden="true"></div>
+  </div>
+
+
+  <!-- ════════════════════════════════════════
+       BACK LINK — top left
+       ════════════════════════════════════════ -->
+  <a href="index.html" id="film-back" aria-label="Back to Open the Door">
+    <span class="film-back-arrow" aria-hidden="true">&#8592;</span>
+    <span class="film-back-text">Open the Door</span>
+  </a>
+
+
+  <!-- ════════════════════════════════════════
+       INFO BUTTON — top right
+       Hidden in preview; appears on activation.
+       ════════════════════════════════════════ -->
+  <button id="ctrl-info" class="film-ctrl" aria-label="Film information">
+    Info
+  </button>
+
+
+  <!-- ════════════════════════════════════════
+       BOTTOM STRIP
+       Title (left) + Controls (right)
+       ════════════════════════════════════════ -->
+  <div id="film-bottom">
+
+    <div id="film-title-block">
+      <h1 id="film-title-main" class="film-title-main"></h1>
+      <p  id="film-title-meta" class="film-title-meta"></p>
+    </div>
+
+    <div id="film-bottom-controls">
+      <button id="ctrl-mute"       class="film-ctrl" aria-label="Toggle mute">Mute</button>
+      <button id="ctrl-fullscreen" class="film-ctrl" aria-label="Toggle fullscreen">Fullscreen</button>
+    </div>
+
+  </div>
+
+
+  <!-- ════════════════════════════════════════
+       PROGRESS BAR — 1 px at page bottom
+       Appears after activation.
+       ════════════════════════════════════════ -->
+  <div id="film-progress-track" aria-hidden="true">
+    <div id="film-progress-fill"></div>
+  </div>
+
+
+  <!-- ════════════════════════════════════════
+       INFO PANEL — slides from right
+       ════════════════════════════════════════ -->
+  <div id="film-backdrop" aria-hidden="true"></div>
+
+  <aside id="film-info-panel" aria-hidden="true" aria-label="Film information panel">
+    <div id="info-body"></div>
+  </aside>
+
+
+  <script src="film.js"></script>
+
+</body>
+</html>

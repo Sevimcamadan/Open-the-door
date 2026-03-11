@@ -1,0 +1,513 @@
+/* ════════════════════════════════════════════════════════════
+   SHOWCASE — Open the Door
+   Framed cinematic film panel system.
+
+   Layout:
+     .showcase  ─  full viewport, dark bg, flex column
+       .showcase__frame  ─  rounded film frame, flex: 1
+         .showcase__slides  ─  stacked slides
+           .showcase__slide × N
+             .showcase__bg          background image / gradient
+             .showcase__vignette    gradient overlay
+             .showcase__award       top-left  (year + festival)
+             .showcase__reviews     right     (critical acclaim)
+             .showcase__info        bottom-left (label + title + table)
+             .showcase__cta         bottom-right
+       .showcase__peek  ─  thin strip, shows next film
+   ════════════════════════════════════════════════════════════ */
+
+
+/* ── Outer shell ─────────────────────────────────────────── */
+
+.showcase {
+  /*
+   * Sticky: sticks to the top of #scroll-stage while ghost
+   * .scroll-film-page divs scroll beneath it.
+   */
+  position: sticky;
+  top: 0;
+  scroll-snap-align: start;  /* Film 0 snap anchor */
+
+  width: 100%;
+  height: 100vh;
+  background: #000;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  /*
+   * Top padding clears the fixed header.
+   * Sides give the frame visible rounded corners against black.
+   */
+  padding: clamp(8rem, 16vh, 10.5rem) 1.2rem 0;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+.showcase.is-dragging { cursor: grab; }
+.showcase.is-dragging * { pointer-events: none !important; }
+
+
+/* ── Film frame ──────────────────────────────────────────── */
+/*
+ * The visible "screen" area.
+ * overflow: hidden clips the bg images at the rounded corners.
+ */
+
+.showcase__frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+}
+
+
+/* ── Slides stack ────────────────────────────────────────── */
+
+.showcase__slides {
+  position: absolute;
+  inset: 0;
+}
+
+.showcase__slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  /* Exit: fast ease-in */
+  transition: opacity 0.9s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.showcase__slide.is-active {
+  opacity: 1;
+  pointer-events: auto;
+  /* Enter: slow ease-out */
+  transition: opacity 1.5s cubic-bezier(0, 0, 0.2, 1);
+}
+
+
+/* ── Background ──────────────────────────────────────────── */
+
+.showcase__bg {
+  position: absolute;
+  inset: -8%;
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.08);
+  transition: transform 2.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+  will-change: transform;
+}
+
+.showcase__slide.is-active .showcase__bg {
+  transform: scale(1.0);
+}
+
+
+/* ── Vignette ────────────────────────────────────────────── */
+
+.showcase__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0.52) 0%,
+      rgba(0, 0, 0, 0.18) 32%,
+      rgba(0, 0, 0, 0.00) 58%
+    ),
+    linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.72) 0%,
+      rgba(0, 0, 0, 0.00) 42%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.30) 0%,
+      rgba(0, 0, 0, 0.00) 22%
+    );
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   AWARD / FESTIVAL — top-left corner
+   ════════════════════════════════════════════════════════════ */
+
+.showcase__award {
+  position: absolute;
+  top: clamp(1.8rem, 3.5vh, 3rem);
+  left: clamp(2rem, 4vw, 4rem);
+
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.showcase__slide.is-active .showcase__award {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.65s ease 0.10s,
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.10s;
+}
+
+.showcase__award-year {
+  display: block;
+  font-size: clamp(0.78rem, 0.92vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #fff;
+  margin-bottom: 0.4rem;
+}
+
+.showcase__award-event {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.showcase__award-event span {
+  display: block;
+  font-size: clamp(0.52rem, 0.58vw, 0.64rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fff;
+  line-height: 1.5;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   CRITICAL ACCLAIM — right-side column
+   ════════════════════════════════════════════════════════════ */
+
+.showcase__reviews {
+  position: absolute;
+  right: clamp(2rem, 4.5vw, 5rem);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 1.8rem;
+  text-align: center;
+  max-width: 155px;
+
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.showcase__slide.is-active .showcase__reviews {
+  opacity: 1;
+  transition: opacity 0.75s ease 0.40s;
+}
+
+.showcase__review {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.showcase__review-source {
+  font-size: clamp(0.48rem, 0.54vw, 0.58rem);
+  font-weight: 700;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.showcase__review-stars {
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  color: #fff;
+  line-height: 1;
+}
+
+.showcase__review-quote {
+  font-size: clamp(0.68rem, 0.78vw, 0.88rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #fff;
+  line-height: 1.22;
+  /* Allows \n in the quote string to create line breaks */
+  white-space: pre-line;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   FILM INFO — bottom-left
+   ════════════════════════════════════════════════════════════ */
+
+.showcase__info {
+  position: absolute;
+  bottom: clamp(2.2rem, 5vh, 4.5rem);
+  left: clamp(2rem, 4vw, 4rem);
+  max-width: min(480px, 46vw);
+}
+
+/* Category label */
+.showcase__label {
+  font-size: clamp(0.54rem, 0.62vw, 0.68rem);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #fff;
+  margin: 0 0 0.75rem;
+
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.showcase__slide.is-active .showcase__label {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.65s ease 0.14s,
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.14s;
+}
+
+/* Film title */
+.showcase__title {
+  display: block;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2.6rem, 5vw, 6rem);
+  font-weight: 700;
+  font-style: normal;
+  line-height: 0.90;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #fff;
+  margin: 0 0 1.6rem;
+}
+
+.showcase__title-line {
+  display: block;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.showcase__slide.is-active .showcase__title-line:nth-child(1) {
+  opacity: 1; transform: translateY(0);
+  transition:
+    opacity 0.82s ease 0.28s,
+    transform 0.82s cubic-bezier(0.16, 1, 0.3, 1) 0.28s;
+}
+
+.showcase__slide.is-active .showcase__title-line:nth-child(2) {
+  opacity: 1; transform: translateY(0);
+  transition:
+    opacity 0.82s ease 0.38s,
+    transform 0.82s cubic-bezier(0.16, 1, 0.3, 1) 0.38s;
+}
+
+.showcase__slide.is-active .showcase__title-line:nth-child(3) {
+  opacity: 1; transform: translateY(0);
+  transition:
+    opacity 0.82s ease 0.48s,
+    transform 0.82s cubic-bezier(0.16, 1, 0.3, 1) 0.48s;
+}
+
+
+/* ── Metadata table (Director / Year / Category) ─────────── */
+
+.showcase__table {
+  display: flex;
+  flex-direction: column;
+
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.showcase__slide.is-active .showcase__table {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.7s ease 0.44s,
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.44s;
+}
+
+.showcase__table-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.36rem 0;
+  border-bottom: 1px solid #fff;
+}
+
+.showcase__table-row:first-child {
+  border-top: 1px solid #fff;
+}
+
+.showcase__table-key {
+  flex-shrink: 0;
+  min-width: 72px;
+  font-size: clamp(0.48rem, 0.54vw, 0.60rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.showcase__table-val {
+  font-size: clamp(0.48rem, 0.54vw, 0.60rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+
+/* ── CTA button — cinema ticket style ───────────────────── */
+
+.showcase__cta {
+  position: absolute;
+  bottom: clamp(2.2rem, 5vh, 4.5rem);
+  right: clamp(2rem, 4vw, 4rem);
+
+  display: inline-flex;
+  align-items: stretch;
+  text-decoration: none;
+  color: #fff;
+
+  /* Outer ticket border */
+  border: 1px solid #fff;
+  background-color: transparent;
+
+  /*
+   * Inner corner bracket marks — 8 stacked gradient layers,
+   * two per corner (horizontal + vertical stroke).
+   */
+  --cb: #fff;
+  background-image:
+    linear-gradient(var(--cb), var(--cb)),
+    linear-gradient(var(--cb), var(--cb)),
+    linear-gradient(var(--cb), var(--cb)),
+    linear-gradient(var(--cb), var(--cb)),
+    linear-gradient(var(--cb), var(--cb)),
+    linear-gradient(var(--cb), var(--cb)),
+    linear-gradient(var(--cb), var(--cb)),
+    linear-gradient(var(--cb), var(--cb));
+  background-size:
+    7px 1px, 1px 7px,
+    7px 1px, 1px 7px,
+    7px 1px, 1px 7px,
+    7px 1px, 1px 7px;
+  background-position:
+    left 3px top 3px,    left 3px top 3px,
+    right 3px top 3px,   right 3px top 3px,
+    left 3px bottom 3px, left 3px bottom 3px,
+    right 3px bottom 3px, right 3px bottom 3px;
+  background-repeat: no-repeat;
+
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease,
+    background-color 0.32s ease,
+    border-color 0.32s ease,
+    color 0.32s ease;
+}
+
+.showcase__slide.is-active .showcase__cta {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.65s ease 0.54s,
+    transform 0.65s ease 0.54s,
+    background-color 0.32s ease,
+    border-color 0.32s ease,
+    color 0.32s ease;
+}
+
+.showcase__cta:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.52);
+  color: #fff;
+}
+
+/* "EXPLORE" label — left side */
+.showcase__cta-label {
+  display: flex;
+  align-items: center;
+  padding: 0.85rem 1.3rem;
+  font-size: clamp(0.52rem, 0.58vw, 0.64rem);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Arrow stub — right side, separated by dashed divider */
+.showcase__cta-stub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  font-size: 0.88rem;
+  /* Dashed divider between label and arrow */
+  border-left: 1.5px dashed #fff;
+  position: relative;
+}
+
+/* Notch circles punched at top/bottom of the dashed divider */
+.showcase__cta-stub::before,
+.showcase__cta-stub::after {
+  content: '';
+  position: absolute;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.60);
+}
+
+.showcase__cta-stub::before { top:    -5px; }
+.showcase__cta-stub::after  { bottom: -5px; }
+
+
+/* ════════════════════════════════════════════════════════════
+   NEXT FILM PEEK — thin strip at the bottom
+   Shows the next film's image, enticing the user to scroll.
+   Background is updated by showcase.js on each navigation.
+   ════════════════════════════════════════════════════════════ */
+
+.showcase__peek {
+  flex-shrink: 0;
+  height: clamp(46px, 6vh, 68px);
+  background-size: cover;
+  background-position: center;
+  background-color: #111;
+  position: relative;
+  /* Soft dark overlay so it reads as "not yet active" */
+  transition: background-image 0.6s ease;
+}
+
+.showcase__peek::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.50);
+}
+
+/* ════════════════════════════════════════════════════════════
+   SCROLL FILM PAGES
+   Ghost 100vh divs appended by showcase.js — one per film
+   after the first. They provide the scroll travel distance
+   for scroll-snap to snap to each film panel.
+   ════════════════════════════════════════════════════════════ */
+
+.scroll-film-page {
+  height: 100vh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+/* Hide peek strip — native scroll replaces the affordance */
+#scroll-stage .showcase__peek {
+  display: none;
+}

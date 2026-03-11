@@ -1,0 +1,585 @@
+/* ════════════════════════════════════════════════════════════
+   FILM DETAIL PAGE — Open the Door
+   Full-screen trailer player with cinematic overlay UI.
+   ════════════════════════════════════════════════════════════ */
+
+
+/* ── Reset / Base ─────────────────────────────────────────── */
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #000;
+  color: #fff;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   CUSTOM CURSOR
+   Positioned at (0,0); film.js moves it via transform.
+   pointer-events: none so it never blocks clicks.
+   ════════════════════════════════════════════════════════════ */
+
+#film-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  /*
+   * Sits above all overlays but NEVER receives pointer events —
+   * so it cannot block clicks on INFO, MUTE, FULLSCREEN etc.
+   */
+  z-index: 9000;
+  pointer-events: none !important;
+  will-change: transform;
+  transition: opacity 0.28s ease;
+}
+
+#film-cursor.is-hidden {
+  opacity: 0;
+}
+
+#film-cursor-label {
+  display: block;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: clamp(0.50rem, 0.60vw, 0.66rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none !important;
+  /*
+   * Center the label horizontally over the cursor tip
+   * and position it above — matches the Ethan & Tom style
+   * where the text floats above the cursor icon.
+   */
+  transform: translate(-50%, -32px);
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   VIDEO STAGE
+   ════════════════════════════════════════════════════════════ */
+
+#film-stage {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  cursor: pointer;
+}
+
+#film-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Cinematic vignette — matches the showcase feel */
+#film-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.72) 0%,
+      rgba(0, 0, 0, 0.00) 42%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.46) 0%,
+      rgba(0, 0, 0, 0.00) 28%
+    ),
+    linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0.28) 0%,
+      rgba(0, 0, 0, 0.00) 50%
+    );
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   BACK LINK — top left
+   ════════════════════════════════════════════════════════════ */
+
+#film-back {
+  position: fixed;
+  top: clamp(1.4rem, 2.8vh, 2.2rem);
+  left: clamp(2rem, 4.5vw, 4.5rem);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.film-back-arrow {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fff;
+  display: block;
+  line-height: 1;
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.film-back-text {
+  display: block;
+  font-size: clamp(0.50rem, 0.60vw, 0.66rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff;
+  transition: opacity 0.25s ease;
+}
+
+#film-back:hover .film-back-arrow {
+  transform: translateX(-5px);
+}
+
+#film-back:hover .film-back-text {
+  opacity: 0.50;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   SHARED CONTROL STYLE
+   ════════════════════════════════════════════════════════════ */
+
+.film-ctrl {
+  background: none;
+  border: none;
+  color: #fff;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: clamp(0.46rem, 0.56vw, 0.62rem);
+  font-weight: 700;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0.3rem 0;
+  transition: opacity 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.film-ctrl:hover {
+  opacity: 0.45;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   INFO BUTTON — top right
+   Always visible and clickable.
+   ════════════════════════════════════════════════════════════ */
+
+#ctrl-info {
+  position: fixed;
+  top: clamp(1.4rem, 2.8vh, 2.2rem);
+  right: clamp(2rem, 4.5vw, 4.5rem);
+  z-index: 99999;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   BOTTOM STRIP — title (left) + controls (right)
+   ════════════════════════════════════════════════════════════ */
+
+#film-bottom {
+  position: fixed;
+  bottom: clamp(2.2rem, 5vh, 4rem);
+  left:   clamp(2rem, 4.5vw, 4.5rem);
+  right:  clamp(2rem, 4.5vw, 4.5rem);
+  z-index: 99999;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  pointer-events: none; /* children opt-in */
+}
+
+
+/* ── Film title ───────────────────────────────────────────── */
+
+#film-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.film-title-main {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2.6rem, 5.5vw, 6.2rem);
+  font-weight: 700;
+  font-style: normal;
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #fff;
+
+  /* Entrance animation */
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.90s ease 0.12s,
+    transform 0.90s cubic-bezier(0.16, 1, 0.3, 1) 0.12s;
+}
+
+.film-title-main.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.film-title-meta {
+  font-size: clamp(0.46rem, 0.56vw, 0.62rem);
+  font-weight: 700;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.75s ease 0.32s,
+    transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.32s;
+}
+
+.film-title-meta.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+
+/* ── Bottom controls ──────────────────────────────────────── */
+
+#film-bottom-controls {
+  display: flex;
+  align-items: center;
+  gap: 2.2rem;
+  padding-bottom: 0.2rem; /* optical alignment with title */
+  pointer-events: auto;
+
+  /* Hidden state */
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition:
+    opacity 0.40s ease 0.10s,
+    transform 0.40s cubic-bezier(0.16, 1, 0.3, 1) 0.10s;
+}
+
+#film-bottom-controls.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   PROGRESS BAR — 1px at very bottom
+   ════════════════════════════════════════════════════════════ */
+
+#film-progress-track {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.18);
+  z-index: 201;
+
+  opacity: 0;
+  transition: opacity 0.40s ease;
+}
+
+#film-progress-track.is-visible {
+  opacity: 1;
+}
+
+#film-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: #fff;
+  /* No transition — JS updates this every timeupdate event */
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   BACKDROP — semi-transparent overlay behind info panel
+   ════════════════════════════════════════════════════════════ */
+
+#film-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.60);
+  z-index: 300;
+
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+#film-backdrop.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   INFO PANEL — slides in from right
+   ════════════════════════════════════════════════════════════ */
+
+#film-info-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(640px, 62vw);
+  background: #060606;
+  z-index: 400;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+
+  /* Scrollbar minimal */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.10) transparent;
+
+  /* Hidden state */
+  transform: translateX(100%);
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#film-info-panel.is-open {
+  transform: translateX(0);
+}
+
+/* ── Panel inner wrapper ───────────────────────────────────── */
+
+#info-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding:
+    clamp(2.6rem, 5vh, 4rem)
+    clamp(2rem, 4vw, 3.5rem)
+    clamp(2rem, 4vh, 3rem);
+}
+
+/* ── Header row: brand + close ────────────────────────────── */
+
+.info-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: clamp(2.4rem, 5vh, 4rem);
+}
+
+.info-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.info-brand-name {
+  display: block;
+  font-size: clamp(0.52rem, 0.64vw, 0.70rem);
+  font-weight: 700;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.info-brand-sub {
+  display: block;
+  font-size: clamp(0.44rem, 0.54vw, 0.58rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* Close button — inline in header */
+#info-close {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.45);
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: clamp(0.44rem, 0.54vw, 0.58rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  transition: color 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
+  margin-top: 0.05rem;
+}
+
+#info-close:hover {
+  color: #fff;
+}
+
+/* ── Two-column body ──────────────────────────────────────── */
+
+.info-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2rem, 4vw, 3.5rem);
+  flex: 1;
+}
+
+/* ── Left column ──────────────────────────────────────────── */
+
+.info-col-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.info-film-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2.4rem, 4.5vw, 5rem);
+  font-weight: 700;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+  color: #fff;
+  margin-bottom: clamp(1.6rem, 3vh, 2.6rem);
+}
+
+.info-film-subtitle {
+  display: block;
+  font-size: clamp(0.44rem, 0.54vw, 0.58rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+  margin-bottom: 0.7rem;
+}
+
+.info-bio {
+  font-size: clamp(0.72rem, 0.84vw, 0.90rem);
+  font-weight: 400;
+  line-height: 1.78;
+  color: rgba(255, 255, 255, 0.50);
+}
+
+/* ── Right column ─────────────────────────────────────────── */
+
+.info-col-right {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.8rem, 3.5vh, 2.8rem);
+}
+
+.info-section {}
+
+.info-section-label {
+  display: block;
+  font-size: clamp(0.40rem, 0.50vw, 0.54rem);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.30);
+  margin-bottom: 0.8rem;
+}
+
+.info-section-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.info-section-link {
+  display: block;
+  font-size: clamp(0.68rem, 0.80vw, 0.86rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-decoration: none;
+  transition: opacity 0.22s ease;
+}
+
+.info-section-link:hover {
+  opacity: 0.50;
+}
+
+/* ── Details table (right column) ────────────────────────── */
+
+.info-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.info-detail-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.50rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.info-detail-row:first-child {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.info-detail-key {
+  font-size: clamp(0.40rem, 0.50vw, 0.54rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
+
+.info-detail-val {
+  font-size: clamp(0.40rem, 0.50vw, 0.54rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fff;
+  text-align: right;
+}
+
+/* ── Footer ───────────────────────────────────────────────── */
+
+.info-footer {
+  margin-top: clamp(2.4rem, 5vh, 4rem);
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  font-size: clamp(0.38rem, 0.46vw, 0.50rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.22);
+}
+
+/* ── Responsive: stack columns on narrow viewports ───────── */
+
+@media (max-width: 540px) {
+  #film-info-panel {
+    width: 100vw;
+  }
+
+  .info-cols {
+    grid-template-columns: 1fr;
+  }
+}

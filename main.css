@@ -1,0 +1,32 @@
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100%;
+  background: #000;
+  color: #fff;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#main-content {
+  opacity: 0;
+  transform: translateY(22px);
+}
+
+#scroll-stage {
+  height: 100vh;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  /* Hide the native scrollbar — cinematic UI should be borderless */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+#scroll-stage::-webkit-scrollbar {
+  display: none;
+}
